@@ -1,0 +1,41 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');
+const root=path.join(__dirname,'..');
+function setup(enable=false){
+const stub={addEventListener(){},classList:{add(){},remove(){},toggle(){}},style:{},dataset:{},querySelector(){return{disabled:false}},showModal(){},close(){},setAttribute(){}};
+const nodes={},handlers={},calls={resources:0};const ctx={console,Date,Math,Number,JSON,Array,Object,Set,Map,URL,TextDecoder,TextEncoder,Uint8Array,DataView,Blob,Response,DecompressionStream,localStorage:{getItem:()=>null,setItem(){}},document:{getElementById:id=>nodes[id]??(nodes[id]={...stub,dataset:{}}),addEventListener(){}},window:{addEventListener:(name,fn)=>{handlers[name]=fn},scrollTo(){},MissionCloud:{start(){},accountInfo(){return{}},listResources(){calls.resources++;return Promise.resolve({rows:[]})},enabled:false}},location:{hash:'#resources'},requestAnimationFrame(){},setTimeout:()=>0,clearTimeout(){}};
+ctx.globalThis=ctx;vm.createContext(ctx);for(const file of ['exam-patterns.js','mission.js']){let src=fs.readFileSync(path.join(root,file),'utf8');if(enable&&file==='mission.js')src=src.replace('const RESOURCES_ENABLED=false;','const RESOURCES_ENABLED=true;');vm.runInContext(src,ctx);}
+return {run:v=>vm.runInContext(v,ctx),ctx,nodes,handlers,calls};
+}
+const {run,nodes}=setup();run('render()');
+assert(run("!pages.some(p=>p[0]==='resources')"));
+assert(run("pages.some(p=>p[0]==='planner')"));
+assert(!nodes.nav.innerHTML.includes('data-page="admin"'));
+assert(!run("profilePage().includes('Administration panel')"));
+run("roadmapAdmin={registered:3,active:2};roadmapConfig={};");
+assert(run("profilePage().includes('Administration panel')"));
+assert(run("adminPage().includes('Registered accounts')"));
+run("roadmapAdmin=null;roadmapConfig={};");
+assert.equal(run("(()=>{let b=blank();delete b.topicPractice;delete b.plannedSessions;return validateBackup(b).topicPractice.length})()"),0);
+assert.throws(()=>run("validateRoadmap({...blank(),topicPractice:[{id:'a',date:today(),exam:'SSC CGL',subject:'Math',topic:'Ratio',attempted:5,correct:6,notes:''}]})"));
+run("state.topicPractice=[{id:'a',date:today(),exam:'SSC CGL',subject:'Mathematics',topic:'Ratio',attempted:10,correct:5,notes:''},{id:'b',date:today(),exam:'SSC CGL',subject:'Mathematics',topic:'ratio',attempted:20,correct:15,notes:''},{id:'c',date:today(),exam:'RRB JE',subject:'Mathematics',topic:'Ratio',attempted:5,correct:5,notes:''}]");
+assert.equal(run("topicModel('SSC CGL')[0].attempted"),30);assert.equal(run("topicModel('SSC CGL')[0].acc"),20/30);
+run("state.study=[{id:'s1',date:today(),exam:'SSC CGL',subject:'Math',hours:2,notes:''},{id:'s2',date:today(),exam:'RRB JE',subject:'Math',hours:3,notes:''},{id:'s3',date:today(),subject:'Math',hours:1,notes:''}]");
+assert.equal(run("weekMetrics(today(),today(),'SSC CGL').hours"),2);
+assert.equal(run("weekMetrics(today(),today(),'All').hours"),6);
+run("dashboardExam='SSC CGL'");
+assert(run("overview().includes('02:00:00')"));assert(run("overview().includes('Exam scope')"));
+assert.equal(run("studyHeatmap(Number(today().slice(0,4)),'RRB JE').total"),3);
+run("state.mocks=Array.from({length:8},(_,i)=>({id:'m'+i,date:shift(today(),(i-7)*2),exam:'SSC CGL',stage:'Tier-I',type:'Full mock',name:'Mock '+i,total:100,attempted:100,correct:50+i,wrong:50-i,marks:2,penalty:.5,minutes:60}))");
+assert(run("forecastModel(state.mocks).slope>0"));assert.equal(run("forecastModel(state.mocks.slice(0,4))"),null);
+assert(run("compareMocksCard().includes('Score percentage')"));
+assert(run("forecastingCard().includes('Projected score')"));
+assert(run("plannerPage().includes('Plan session')"));
+run("var base=blank(),incoming=blank();base.study=[{id:'s1',date:today(),exam:'SSC CGL',subject:'Math',hours:2,notes:''}];incoming.study=[{...base.study[0],id:'new-id'},{id:'s2',date:today(),exam:'RRB JE',subject:'Math',hours:1,notes:''}];var merged=mergeImported(base,incoming,['study']);");
+assert.equal(run("merged.counts.study.duplicates"),1);assert.equal(run("merged.counts.study.added"),1);assert.equal(run("merged.result.study.length"),2);
+assert.equal(run("mergeImported(merged.result,incoming,['study']).counts.study.added"),0);
+assert.equal(run("mergeImported(base,{...incoming,study:[{...base.study[0],hours:99}]},['study']).counts.study.conflicts"),1);
+run("var b2=blank(),i2=blank();i2.study=[{id:'linked-study',date:today(),exam:'SSC CGL',subject:'Full Mock Test',hours:1,notes:''}];i2.mocks=[{...state.mocks[0],id:'linked-mock',studyId:'linked-study'}]");
+assert.equal(run("mergeImported(b2,i2,['study','mocks']).result.mocks[0].studyId"),'linked-study');
+assert.equal(run("mergeImported(b2,i2,['mocks']).result.mocks[0].studyId"),undefined);
+const sql=fs.readFileSync(path.join(root,'supabase/migrations/202701020009_xampilot_roadmap_admin.sql'),'utf8');assert(sql.includes('revoke all on public.xampilot_app_admins from public, anon, authenticated'));assert(sql.includes('if is_admin then'));assert(sql.includes("security definer set search_path=''"));
+(async()=>{const file=run("createReportXlsx([['=unsafe','Example'],[1,'<text>']])");const bytes=Buffer.from(await file.arrayBuffer());assert.equal(bytes.readUInt32LE(0),0x04034b50);assert(bytes.includes(Buffer.from('t="inlineStr"')));assert(bytes.includes(Buffer.from('&lt;text&gt;')));fs.writeFileSync('/tmp/xampilot-test-report.xlsx',bytes);console.log('Roadmap tests passed: exam scope, topic accuracy, planner, forecast sample rules, mock comparison, repeat import deduplication, linked study record safety, admin visibility and XLSX export.');})().catch(e=>{console.error(e);process.exit(1)});
