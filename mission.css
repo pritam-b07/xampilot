@@ -673,3 +673,6 @@ dialog[open], .auth-box { animation-duration:.12s; }
 :root[data-theme="dark"] .chip{background:#203f36;color:#a1dfc8;border-color:#365b4c}:root[data-theme="dark"] .chip.gray{background:#303d43;color:#c0d4df;border-color:#46565d}:root[data-theme="dark"] .chip.warn{background:#44351e;color:#f3c575;border-color:#665232}:root[data-theme="dark"] .chip.red{background:#472d32;color:#ffadad;border-color:#72434a}
 :root[data-theme="dark"] .leader-rank{color:var(--text);background:#344344}:root[data-theme="dark"] .leader-rank.leader-first{background:#504021;color:#f3c575}:root[data-theme="dark"] .leaderboard .leader-you,:root[data-theme="dark"] .leaderboard .leader-you:hover{background:#293e48}
 :root[data-theme="dark"] .heat-0{background:#344443}:root[data-theme="dark"] .heat-1{background:#396453}:root[data-theme="dark"] .heat-2{background:#4d8e76}:root[data-theme="dark"] .heat-3{background:#68b79b}:root[data-theme="dark"] .heat-4{background:#9de3c9}
+
+:root[data-theme="dark"] .bar-val{color:var(--text)}
+:root[data-theme="dark"] .dash-statistics .bar-chart{background:repeating-linear-gradient(to top,transparent 0,transparent 39px,#364344 39px,#364344 40px)}
