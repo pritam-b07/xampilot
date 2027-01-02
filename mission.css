@@ -52,8 +52,10 @@ small { font-size: 12px; }
 .topbar > div:nth-of-type(1) { min-width:0; }
 .crumb { display:block; color:#7b899f; font-size:9px; font-weight:700; letter-spacing:.14em; margin-bottom:2px; }
 #pageTitle { display:block; font-family:var(--heading); font-size:17px; letter-spacing:-.025em; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.toolbar { margin-left:auto; display:flex; gap:16px; align-items:center; min-width:0; }
-#today { color:var(--muted); padding:0 12px; border-right:1px solid var(--line); font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.toolbar { margin-left:0; display:flex; gap:16px; align-items:center; min-width:0; }
+.header-clock { margin-left:auto; padding-right:16px; border-right:1px solid var(--line); display:grid; justify-items:end; gap:2px; flex:none; white-space:nowrap; font-variant-numeric:tabular-nums; line-height:1.2; }
+#today { color:var(--muted); font-size:12px; }
+#clockTime { color:var(--text); font-weight:700; font-size:18px; letter-spacing:.02em; }
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; background:#fff; border:1px solid #d4dce8; border-radius:9px; padding:9px 15px; color:#30415c; font-weight:700; font-size:12px; line-height:1.4; white-space:nowrap; box-shadow:0 1px 2px #24365308; transition: background .16s,border-color .16s,box-shadow .16s,transform .16s; }
 .btn:hover { background:#eef2ff; border-color:#a7b5e7; color:#344ab4; box-shadow:0 4px 10px #263f8620; transform:translateY(-1px); }
 .btn:active { transform:scale(.98); }
@@ -315,7 +317,8 @@ dialog[open]::backdrop { animation:fade-in .18s ease-out; }
   #appShell main { margin:0; }
   #menu { display:grid; place-items:center; }
   .topbar { min-height:65px; padding:0 15px; gap:11px; }
-  #today { display:none; }
+  .header-clock { padding-right:9px; }
+  #clockTime { font-size:16px; }
   .toolbar { gap:8px; }
   .content { padding:20px 16px; }
   .profile-layout { grid-template-columns:1fr; }
@@ -634,3 +637,6 @@ dialog[open], .auth-box { animation-duration:.12s; }
 @media(max-width:540px){.resource-edit-grid{grid-template-columns:1fr}.resource-filters{grid-template-columns:1fr 1fr}.resource-card .resource-footer{align-items:flex-start}.resource-reading{width:100%}}
 
 .resource-library-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}.resource-library-tab{text-align:left;display:grid;gap:5px;padding:17px 20px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff);color:inherit;cursor:pointer;font:inherit}.resource-library-tab strong{font-size:17px}.resource-library-tab span{color:var(--muted);font-size:13px}.resource-library-tab.selected{border-color:#c48d2d;box-shadow:inset 4px 0 #efb24a;background:var(--surface,#fff)}.resource-heading h2{margin:0;font-size:19px}@media(max-width:540px){.resource-library-tab{padding:12px}.resource-library-tab strong{font-size:15px}.resource-library-tab span{font-size:11px}}
+
+/* Keep date and time readable on narrow screens without shrinking the action buttons. */
+@media(max-width:620px){.topbar{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 8px;padding-top:9px;padding-bottom:8px;}.topbar #menu{grid-column:1;grid-row:1}.topbar>div:nth-of-type(1){grid-column:2;grid-row:1}.topbar .toolbar{grid-column:3;grid-row:1}.header-clock{grid-column:2/4;grid-row:2;margin-left:0;padding:2px 0 0;border:0;display:flex;justify-content:flex-end;align-items:baseline;gap:8px;}#today{font-size:11px;}#clockTime{font-size:13px;} .toolbar{justify-self:end;}}
