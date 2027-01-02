@@ -1,0 +1,53 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');
+const root=path.join(__dirname,'..');
+function setup(enable=false){
+const stub={addEventListener(){},classList:{add(){},remove(){},toggle(){}},style:{},dataset:{},querySelector(){return{disabled:false}},showModal(){},close(){},setAttribute(){}};
+const nodes={},handlers={},calls={resources:0};const ctx={console,Date,Math,Number,JSON,Array,Object,Set,Map,URL,TextDecoder,Uint8Array,DataView,Blob,Response,DecompressionStream,localStorage:{getItem:()=>null,setItem(){}},document:{getElementById:id=>nodes[id]??(nodes[id]={...stub,dataset:{}}),addEventListener(){}},window:{addEventListener:(name,fn)=>{handlers[name]=fn},scrollTo(){},MissionCloud:{start(){},accountInfo(){return{}},listResources(){calls.resources++;return Promise.resolve({rows:[]})},enabled:false}},location:{hash:'#resources'},requestAnimationFrame(){},setTimeout:()=>0,clearTimeout(){}};
+ctx.globalThis=ctx;vm.createContext(ctx);for(const file of ['exam-patterns.js','mission.js']){let src=fs.readFileSync(path.join(root,file),'utf8');if(enable&&file==='mission.js')src=src.replace('const RESOURCES_ENABLED=false;','const RESOURCES_ENABLED=true;');vm.runInContext(src,ctx);}
+return {run:v=>vm.runInContext(v,ctx),ctx,nodes,handlers,calls};
+}
+const {run}=setup();
+assert.equal(run('STUDY_INTELLIGENCE_ENABLED'),false);
+assert.equal(run('RESOURCES_ENABLED'),false);
+assert(run("pages.some(p=>p[0]==='notebook')"));
+assert(run("!pages.some(p=>p[0]==='applications')"));
+assert(run("state.mistakes.length===0 && state.examDates.length===0"));
+assert(run("(()=>{let b=JSON.parse(JSON.stringify(state));delete b.mistakes; delete b.examDates;return validateBackup(b).mistakes.length===0})()"));
+assert.equal(run("dayDifference('2026-12-31','2027-01-02')"),2);
+assert.equal(run("validDay('2027-02-29')"),false);
+assert.equal(run("validDay('2028-02-29')"),true);
+run("var sample={id:'m1',exam:'SSC CGL',subject:'Mathematics',topic:'Ratio',question:'<script>unsafe</script>',answer:'SECRET ANSWER',explanation:'',reason:'Concept gap',source:'',created:'2026-12-01',due:'2026-12-02',reviewStep:0,lastReviewed:null,reviewCount:0};state.mistakes=[sample]");
+assert(run("validatePreparationData(state).mistakes.length===1"));
+assert(run("mistakeCard(sample).includes('&lt;script&gt;')"));
+assert(!run("mistakeCard(sample).includes('SECRET ANSWER')"));
+run("expandedMistakes.add('m1')");
+assert(run("mistakeCard(sample).includes('SECRET ANSWER')"));
+assert.equal(run("revisionStatus(sample,'2026-12-01')"),'Scheduled');
+assert.equal(run("reviewMistake(sample,'remembered','2026-12-01')===sample"),true);
+assert.equal(run("reviewMistake(sample,'again','2026-12-02').due"),'2026-12-03');
+assert.equal(run("reviewMistake(sample,'remembered','2026-12-02').due"),'2026-12-05');
+assert(run("(()=>{let m=sample;for(let i=0;i<5;i++)m=reviewMistake(m,'remembered',m.due);return m.reviewStep===5&&m.due===null&&m.reviewCount===5&&revisionStatus(m)==='Mastered'})()"));
+assert.throws(()=>run("validatePreparationData({...state,mistakes:[sample,sample]})"));
+assert.throws(()=>run("validatePreparationData({...state,examDates:[{id:'x',exam:'SSC CGL',title:'Exam',date:'2027-01-10',status:'Tentative',source:'javascript:alert(1)'}]})"));
+run("state.examDates=[{id:'d1',exam:'SSC CGL',title:'Later',date:'2027-01-15',status:'Tentative',source:''},{id:'d2',exam:'SSC CGL',title:'Earlier',date:'2027-01-02',status:'Confirmed',source:''},{id:'d3',exam:'SSC CGL',title:'Past',date:'2026-12-31',status:'Confirmed',source:''}]");
+assert.equal(run("upcomingDates('2027-01-01').map(x=>x.id).join(',')"),'d2,d1');
+run("state.study=[{date:'2026-12-29',hours:2,exam:'SSC CGL'},{date:'2026-12-29',hours:3,exam:'SSC CGL'},{date:'2026-12-22',hours:1,exam:'SSC CGL'}]");
+assert.equal(run("studyHeatmap(2026).cells.filter(x=>!x.blank).length"),365);
+assert.equal(run("studyHeatmap(2026).total"),6);
+assert.equal(run("studyHeatmap(2026).active"),2);
+assert.equal(run("weeklyReport('2027-01-02').current.hours"),5);
+assert.equal(run("weeklyReport('2027-01-02').previous.hours"),1);
+assert.equal(run("weeklyReport('2027-01-02').current.active"),1);
+assert.equal(run("readinessModel('SSC CGL','Tier-I','2027-01-02').score"),null);
+run("state.settings.score=.85;state.settings.accuracy=.9;state.settings.window=30;state.topics=[{family:'Shared',status:'Done'},{family:'SSC CGL',status:'Done'}];state.mocks=[{date:'2026-12-29',exam:'SSC CGL',stage:'Tier-I',type:'Full mock',total:100,attempted:100,correct:100,wrong:0,marks:2,penalty:.5},{date:'2026-12-30',exam:'SSC CGL',stage:'Tier-I',type:'Full mock',total:100,attempted:100,correct:100,wrong:0,marks:2,penalty:.5}]");
+assert.equal(run("readinessModel('SSC CGL','Tier-I','2027-01-02').score"),86);
+assert.equal(run("readinessModel('SSC CGL','Tier-II','2027-01-02').score"),null);
+assert(run("weeklyReportCard().includes('Weekly performance report')"));
+assert(run("notebookPage().includes('Mistake notebook')"));
+assert(run("appearanceCard().includes('Install XamPilot')"));
+const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8'));
+for(const icon of manifest.icons){const png=fs.readFileSync(path.join(root,icon.src));assert.equal(png.readUInt32BE(16),+icon.sizes.split('x')[0]);assert.equal(png.readUInt32BE(20),+icon.sizes.split('x')[1]);}
+const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+assert(sw.includes("PUBLIC=['/offline.html','/icons/icon-192.png']"));
+assert(!sw.includes('cache.put('));
+console.log('Preparation tests passed: legacy data, five-step revision, validation, escaped text, countdown ordering, heatmap, weekly report, stage-readiness, disabled sections, PWA icons and cache scope.');

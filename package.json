@@ -5,6 +5,6 @@
     "@netlify/blobs": "10.7.13"
   },
   "scripts": {
-    "build": "mkdir -p dist/vendor && cp index.html mission.js mission-cloud.js mission-config.js mission.css fonts.css exam-patterns.js xampilot-icon.svg xampilot-mark.svg dist/ && cp vendor/* dist/vendor/"
+    "build": "mkdir -p dist/vendor && cp index.html mission.js mission-cloud.js mission-config.js mission.css fonts.css exam-patterns.js xampilot-icon.svg xampilot-mark.svg dist/ && cp vendor/* dist/vendor/ && cp app-shell.js manifest.webmanifest sw.js offline.html dist/ && mkdir -p dist/icons && cp icons/*.png dist/icons/"
   }
 }

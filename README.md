@@ -104,3 +104,14 @@ Apply `supabase/migrations/202701020008_xampilot_pyq_library.sql` before deployi
 
 ### Temporary resource pause
 Resources are currently disabled by `const RESOURCES_ENABLED=false` in `mission.js`. The navigation item is hidden, old `#resources` links redirect to Overview, and the app does not fetch the resource catalog while disabled. The resource implementation, database tables, data, and account permissions remain intact. Change the flag to `true` and redeploy to restore the feature without a migration. This is an application feature pause, not a database access-control change.
+
+### Personal preparation tools
+
+- **Mistakes and spaced revision:** save questions and corrections in the private workspace. First review is due the next day; successful recall schedules subsequent reviews after 3, 7, 14 and 30 days, with the fifth success completing the sequence. "Review again" resets to tomorrow.
+- **Exam dates:** user-entered confirmed or tentative dates, with optional official source links, drive countdowns. No inferred official dates.
+- **Study consistency:** calendar-year heatmap of logged study hours relative to the daily target.
+- **Readiness:** stage-specific full-mock score (45%), weighted accuracy (25%), exam-tagged active study days (15%) and tracked syllabus coverage (15%). Each component is capped at its target; the score requires at least two valid full mocks, usable accuracy and syllabus data. It is not a selection probability.
+- **Weekly report:** last seven days including today versus the preceding seven days. Uses valid full mocks and actual logged study duration.
+- **Appearance and app:** System/Light/Dark device-local preference; browser-based standalone installation. Service worker caches only public offline fallback assets, never private records. Online access remains necessary for account data.
+
+Mistake and exam date arrays are backward-compatible extensions of the existing workspace JSON; no database schema or paid AI service is required. Existing backups without these arrays remain valid.
