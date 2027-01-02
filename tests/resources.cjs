@@ -1,9 +1,19 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');
 const root=path.join(__dirname,'..');
+function setup(enable=false){
 const stub={addEventListener(){},classList:{add(){},remove(){},toggle(){}},style:{},dataset:{},querySelector(){return{disabled:false}},showModal(){},close(){},setAttribute(){}};
-const nodes={};const ctx={console,Date,Math,Number,JSON,Array,Object,Set,Map,URL,TextDecoder,Uint8Array,DataView,Blob,Response,DecompressionStream,localStorage:{getItem:()=>null,setItem(){}},document:{getElementById:id=>nodes[id]??(nodes[id]={...stub,dataset:{}}),addEventListener(){}},window:{addEventListener(){},scrollTo(){},MissionCloud:{start(){},accountInfo(){return{}},enabled:false}},location:{hash:'#resources'},requestAnimationFrame(){},setTimeout:()=>0,clearTimeout(){}};
-ctx.globalThis=ctx;vm.createContext(ctx);for(const file of ['exam-patterns.js','mission.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
-const run=v=>vm.runInContext(v,ctx);
+const nodes={},handlers={},calls={resources:0};const ctx={console,Date,Math,Number,JSON,Array,Object,Set,Map,URL,TextDecoder,Uint8Array,DataView,Blob,Response,DecompressionStream,localStorage:{getItem:()=>null,setItem(){}},document:{getElementById:id=>nodes[id]??(nodes[id]={...stub,dataset:{}}),addEventListener(){}},window:{addEventListener:(name,fn)=>{handlers[name]=fn},scrollTo(){},MissionCloud:{start(){},accountInfo(){return{}},listResources(){calls.resources++;return Promise.resolve({rows:[]})},enabled:false}},location:{hash:'#resources'},requestAnimationFrame(){},setTimeout:()=>0,clearTimeout(){}};
+ctx.globalThis=ctx;vm.createContext(ctx);for(const file of ['exam-patterns.js','mission.js']){let src=fs.readFileSync(path.join(root,file),'utf8');if(enable&&file==='mission.js')src=src.replace('const RESOURCES_ENABLED=false;','const RESOURCES_ENABLED=true;');vm.runInContext(src,ctx);}
+return {run:v=>vm.runInContext(v,ctx),ctx,nodes,handlers,calls};
+}
+const disabled=setup();
+assert.equal(disabled.run('RESOURCES_ENABLED'),false);
+assert.equal(disabled.run('view'),'overview');assert.equal(disabled.ctx.location.hash,'overview');
+assert.equal(disabled.run("pages.some(p=>p[0]==='resources')"),false);
+disabled.run("setPage('resources')");assert.equal(disabled.run('view'),'overview');assert.equal(disabled.ctx.location.hash,'overview');
+disabled.ctx.location.hash='#resources';disabled.handlers.hashchange();assert.equal(disabled.ctx.location.hash,'overview');assert.equal(disabled.calls.resources,0);
+assert(!disabled.nodes.nav.innerHTML.includes('data-page="resources"'));
+const {run}=setup(true);
 assert.equal(run('view'),'resources');
 assert(run("pages.some(p=>p[0]==='resources')"));assert(run("studyPage().includes('CBAT practice')"));
 assert(run("resourcePage().includes('Daily Important News')"));assert(run("resourcePage().includes('Current Affairs')"));assert(run("resourcePage().includes('PYQ Library')"));assert.equal(run('resourcePayload().p_category'),'updates');run("chooseResourceCategory('pyq')");assert.equal(run('resourcePayload().p_exams.length'),0);assert(run("resourcePage().includes('Question papers')"));assert(!run("resourcePage().includes('data-resource-category=\"news\"')"));run("chooseResourceCategory('pyq:paper')");assert.equal(run('resourcePayload().p_category'),'pyq:paper');run("chooseResourceCategory('updates')");assert.equal(run('resourceFilter.exam'),'preferred');

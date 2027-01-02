@@ -101,3 +101,6 @@ and generated summaries are not included in Phase 1. CBAT history is accessible 
 
 ### Dedicated PYQ Library
 Apply `supabase/migrations/202701020008_xampilot_pyq_library.sql` before deploying the updated Resources UI. This backward-compatible migration separates study updates from PYQs and provides server-side paper/archive/notice filters, with direct papers ordered first. It adds official 2026 paper links and archive collections without copying files or candidate response sheets. Bookmarks and access policies are preserved. The source catalog is manually curated; it is not an exhaustive inventory of all exam papers.
+
+### Temporary resource pause
+Resources are currently disabled by `const RESOURCES_ENABLED=false` in `mission.js`. The navigation item is hidden, old `#resources` links redirect to Overview, and the app does not fetch the resource catalog while disabled. The resource implementation, database tables, data, and account permissions remain intact. Change the flag to `true` and redeploy to restore the feature without a migration. This is an application feature pause, not a database access-control change.
